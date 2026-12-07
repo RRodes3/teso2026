@@ -171,7 +171,7 @@ EOF;
 				</tr>
 				<tr>		
 				<td style="border: 1px solid #DFDFDF; background-color:white; width:340x">				
-					Telefono: $respuestaCliente[email]
+					Telefono: $respuestaCliente[telefono]
 				</td>
 				<td style="border: 1px solid #DFDFDF; background-color:white; width:200px; text-align:right">		
 				Vigencia de cotización: 30 días
