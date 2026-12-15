@@ -13,11 +13,12 @@ $clave2 = "Hector";
 $clave3 = "T3r3*#";
 $clave4 = "Gabriel";
 $clave5 = "Serv1n";
+$clave6 = "Jonath@n2026";
 
 if ($claveeditar == $clave8)
 {	
     header("Location: modificar-bien.php?id=".$idinforme."&tes=".$codbieninv."&metodo=dgdSFDASfdgfgrtFGFDG");	        
-}else if ($claveeditar == $clave0 || $claveeditar == $clave1 || $claveeditar == $clave2 || $claveeditar == $clave3 || $claveeditar == $clave4 || $claveeditar == $clave5) {
+}else if ($claveeditar == $clave0 || $claveeditar == $clave1 || $claveeditar == $clave2 || $claveeditar == $clave3 || $claveeditar == $clave4 || $claveeditar == $clave5 || $claveeditar == $clave6) {
     header("Location: modif-inf.php?id=".$idinforme."&tes=".$codbieninv."&metodo=dgdSFDASfdgfgrtFGFDG");	            
 }else{
     echo '<script language=javascript>
