@@ -81,6 +81,8 @@ if (isset($_SESSION['U_spprivilegio']) and in_array("m_reginf", $_SESSION['U_spp
     $validregistermodal = false;
     if ($totaltesos > 0) {
       $validregistermodal = true;
+    }  else {
+      $validregistermodal = false;
     }
     if ($validregistermodal == false) {
 
@@ -274,23 +276,93 @@ if (isset($_SESSION['U_spprivilegio']) and in_array("m_reginf", $_SESSION['U_spp
       } elseif ($idnorma == 66 || $idnorma == 67 || $idnorma == 68 || $idnorma == 69) {
 
       */
-       if ($idnorma == 66 || $idnorma == 67 || $idnorma == 68 || $idnorma == 69) {  
-        $idingasig = $sajhid; // Usuario asignado a normas de metal mecanica
-      } elseif ($idnorma == 16 || $idnorma == 17 || $idnorma == 81) {
-        $idingasig = $fernanFlow; // Usuario asignado a norma de eficiencia energetica
-      } else {
-        // Si no hay un usuario específico asignado, usar el usuario con menos asignaciones
-        $query_asignacion = "SELECT idusuario, nombres, asignaciones FROM usuario 
-      WHERE (asignaciones IS NOT NULL) AND (tipo= 'INGLABORATORISTA') AND (estado= 'ACTIVO') AND (idusuario != '$daniMiranda') AND (idusuario != 43)
-      ORDER BY asignaciones ASC, fech_asig ASC";
-        $lista_asignacion = mysqli_query($conexion, $query_asignacion) or die(mysqli_error());
+      //  if ($idnorma == 66 || $idnorma == 67 || $idnorma == 68 || $idnorma == 69) {  
+      //     $idingasig = $sajhid;                             // Usuario asignado a normas de metal mecanica
+      // } elseif ($idnorma == 16 || $idnorma == 17 || $idnorma == 81) {
+      //           $idingasig = $fernanFlow;                   // Usuario asignado a norma de eficiencia energetica
+      // } else {
+      //                                                       // Si no hay un usuario específico asignado, usar el usuario con menos asignaciones
+      //         $query_asignacion = "SELECT idusuario, nombres, asignaciones FROM usuario 
+      //                             WHERE (asignaciones IS NOT NULL) AND (tipo= 'INGLABORATORISTA') AND (estado= 'ACTIVO') AND (idusuario != '$daniMiranda') AND (idusuario != 43)
+      //                             ORDER BY asignaciones ASC, fech_asig ASC";
+      //         $lista_asignacion = mysqli_query($conexion, $query_asignacion) or die(mysqli_error());
 
-        while ($row = mysqli_fetch_assoc($lista_asignacion)) {
-          $idingasig = $row['idusuario'];
-          $numasig = $row['asignaciones'];
-          break;
-        }
+      //         while ($row = mysqli_fetch_assoc($lista_asignacion)) {
+      //                $idingasig = $row['idusuario'];
+      //                $numasig = $row['asignaciones'];
+      //                break;
+      //         }
+      // }
+
+      //-------------------------------------------------------------------------------------------------------------------------------
+      // Cambio en asignación de informes, por día, por round robin, para que todos los ingenieros tengan asignaciones equitativas.
+      // Los informes de las normas de Metal-Mecánica y Eficiencia Energética se asignan a ingenieros específicos las demás normas se  
+      // asignan al ingeniero con menos asignaciones en el día. 
+      // Cuándo no hay asiganciones en el día asigna por orden alfabético, hasta que se asignen a todos los ingenieros activos.
+      // Al completar las asignaciones a todos los ingenieros, se asigna al ingeniero con menos asignaciones en el día.
+      //
+      // By: monaso
+      // Fecha 17/12/2026
+      //-------------------------------------------------------------------------------------------------------------------------------
+
+      if($idnorma == 66 || $idnorma == 67 || $idnorma == 68 || $idnorma == 69) {
+        $idingasig = $sajhid;                                         //Metal-Mecánica
+      } elseif ($idnorma == 16 || $idnorma == 17 || $idnorma == 81) {
+                $idingasig = $fernanFlow;                             //Eficiencia Energética
+      } else {                                                        //Ingeniero con menos asignaciones en el día
+              $qryIngDisp = "SELECT count(*) toting
+                               FROM usuario
+                               WHERE tipo = 'INGLABORATORISTA' AND
+                                     estado = 'ACTIVO' AND
+                                     idusuario NOT IN (27,80,82)";
+              
+              $ingdisp = mysqli_query($conexion,$qryIngDisp);
+              $row = mysqli_fetch_assoc($ingdisp);
+              $v_ingDisp = $row['toting'];
+
+              $qryAsigDia = "SELECT count(*) infdia
+                                    FROM usuario
+                                    WHERE date(fech_asig) = date(now()) AND
+                                          tipo = 'INGLABORATORISTA' AND
+                                          estado = 'ACTIVO' AND
+                                          idusuario NOT IN (27,80,82)";
+
+              $ingDisp = mysqli_query($conexion,$qryAsigDia);
+              $row = mysqli_fetch_assoc($ingDisp);
+              $v_citasDia = $row['infdia'];
+
+              if($v_citasDia == 0) {
+                $qry_asignacion = "SELECT idusuario, nombres, 0 as asignaciones
+                                     FROM usuario
+                                     WHERE tipo = 'INGLABORATORISTA' AND
+                                           estado = 'ACTIVO' AND
+                                           idusuario NOT IN (27,80,82)
+                                      ORDER BY nombres LIMIT 1";
+              } elseif ($v_citasDia < $v_ingDisp) {
+                          $qry_asignacion = "SELECT idusuario, nombres, 0 as asignaciones
+                                               FROM usuario
+                                               WHERE tipo = 'INGLABORATORISTA' AND
+                                                     estado = 'ACTIVO' AND
+                                                     idusuario NOT IN (27,80,82) AND
+                                                     (fech_asig IS NULL OR date(fech_asig) < date(now()))
+                                                     ORDER BY nombres LIMIT 1";
+              } else {
+                           $qry_asignacion = "SELECT idusuario, nombres, asignaciones
+                                                FROM usuario
+                                                WHERE tipo = 'INGLABORATORISTA' AND
+                                                      estado = 'ACTIVO' AND
+                                                      idusuario NOT IN (27,80,82)
+                                                ORDER BY asignaciones LIMIT 1";
+              }
+              $lista_asignacion= mysqli_query($conexion,$qry_asignacion);
+              $row = mysqli_fetch_assoc($lista_asignacion);
+              $idingasig =  $row['idusuario'];
+              $numasig =   $row['asignaciones'];
+              
+
       }
+    
+      //------------------------------------------------------------------------
 
       // Insertar en la tabla licencia
       date_default_timezone_set('America/Mexico_City');
@@ -305,7 +377,8 @@ if (isset($_SESSION['U_spprivilegio']) and in_array("m_reginf", $_SESSION['U_spp
       $Result1 = mysqli_query($conexion, $insertSQL) or die(mysqli_error());
       // Actualizar asignaciones del usuario
       $query_updateasig = sprintf(
-        "UPDATE usuario SET asignaciones = asignaciones + 1, fech_asig = %s WHERE idusuario = %s",
+        //"UPDATE usuario SET asignaciones = asignaciones + 1, fech_asig = %s WHERE idusuario = %s",
+        "UPDATE usuario SET asignaciones = " . ($numasig + 1) . ", fech_asig = %s WHERE idusuario = %s",      // monaso 18/12/2026
         GetSQLValueString($fecha_asignacion_item, "date"),
         GetSQLValueString($idingasig, "int")
       );
